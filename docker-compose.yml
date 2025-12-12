@@ -1,0 +1,188 @@
+version: '3.8'
+
+services:
+  # Infrastructure
+  postgres:
+    image: postgres:15-alpine
+    container_name: amrutam-postgres
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: amrutam_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./scripts/init-db:/docker-entrypoint-initdb.d
+    networks:
+      - amrutam-network
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U admin -d amrutam_db" ]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: amrutam-redis
+    ports:
+      - "6379:6379"
+    networks:
+      - amrutam-network
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    container_name: amrutam-rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: user
+      RABBITMQ_DEFAULT_PASS: password
+    networks:
+      - amrutam-network
+    healthcheck:
+      test: [ "CMD", "rabbitmq-diagnostics", "-q", "ping" ]
+      interval: 10s
+      timeout: 10s
+      retries: 5
+
+  # Microservices
+  identity-service:
+    build:
+      context: ./services/identity-service
+      dockerfile: Dockerfile
+    container_name: identity-service
+    environment:
+      - PORT=3001
+      - DB_HOST=postgres
+      - DB_USER=admin
+      - DB_PASS=password
+      - DB_NAME=amrutam_db
+      - REDIS_HOST=redis
+      - JWT_SECRET=supersecretkey
+    ports:
+      - "3001:3001"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - amrutam-network
+
+  booking-service:
+    build:
+      context: ./services/booking-service
+      dockerfile: Dockerfile
+    container_name: booking-service
+    environment:
+      - PORT=3002
+      - DB_HOST=postgres
+      - DB_USER=admin
+      - DB_PASS=password
+      - DB_NAME=amrutam_db
+      - REDIS_HOST=redis
+      - RABBITMQ_URL=amqp://user:password@rabbitmq:5672
+    ports:
+      - "3002:3002"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - amrutam-network
+
+  audit-service:
+    build:
+      context: ./services/audit-service
+      dockerfile: Dockerfile
+    container_name: audit-service
+    environment:
+      - DB_URL=postgresql://admin:password@postgres:5432/amrutam_db
+      - RABBITMQ_URL=amqp://user:password@rabbitmq:5672
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - amrutam-network
+  prescription-service:
+    build:
+      context: ./services/prescription-service
+      dockerfile: Dockerfile
+    container_name: prescription-service
+    environment:
+      - DB_URL=postgresql://admin:password@postgres:5432/amrutam_db
+      - PORT=3004
+    ports:
+      - "3004:3004"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - amrutam-network
+  doctor-service:
+    build:
+      context: ./services/doctor-service
+      dockerfile: Dockerfile
+    container_name: doctor-service
+    environment:
+      - DB_URL=postgresql://admin:password@postgres:5432/amrutam_db
+      - PORT=3003
+    ports:
+      - "3003:3003"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - amrutam-network
+
+  consultation-service:
+    build:
+      context: ./services/consultation-service
+      dockerfile: Dockerfile
+    container_name: consultation-service
+    environment:
+      - DB_URL=postgresql://admin:password@postgres:5432/amrutam_db
+      - PORT=3005
+    ports:
+      - "3005:3005"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - amrutam-network
+
+  # Monitoring
+  prometheus:
+    image: prom/prometheus
+    container_name: amrutam-prometheus
+    volumes:
+      - ./infra/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml
+    ports:
+      - "9090:9090"
+    networks:
+      - amrutam-network
+
+  grafana:
+    image: grafana/grafana
+    container_name: amrutam-grafana
+    ports:
+      - "3000:3000"
+    networks:
+      - amrutam-network
+
+networks:
+  amrutam-network:
+    driver: bridge
+
+volumes:
+  postgres_data:

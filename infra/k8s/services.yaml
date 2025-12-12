@@ -1,0 +1,223 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: identity-service
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: identity-service
+  template:
+    metadata:
+      labels:
+        app: identity-service
+    spec:
+      containers:
+      - name: identity-service
+        image: amrutam/identity-service:latest
+        ports:
+        - containerPort: 3001
+        env:
+        - name: DB_HOST
+          value: "postgres-service"
+        - name: REDIS_HOST
+          value: "redis-service"
+        resources:
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: identity-service
+spec:
+  selector:
+    app: identity-service
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 3001
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: booking-service
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: booking-service
+  template:
+    metadata:
+      labels:
+        app: booking-service
+    spec:
+      containers:
+      - name: booking-service
+        image: amrutam/booking-service:latest
+        ports:
+        - containerPort: 3002
+        env:
+        - name: DB_HOST
+          value: "postgres-service"
+        resources:
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: booking-service
+spec:
+  selector:
+    app: booking-service
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 3002
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: doctor-service
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: doctor-service
+  template:
+    metadata:
+      labels:
+        app: doctor-service
+    spec:
+      containers:
+      - name: doctor-service
+        image: amrutam/doctor-service:latest
+        ports:
+        - containerPort: 3003
+        env:
+        - name: DB_HOST
+          value: "postgres-service"
+        resources:
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: doctor-service
+spec:
+  selector:
+    app: doctor-service
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 3003
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: prescription-service
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: prescription-service
+  template:
+    metadata:
+      labels:
+        app: prescription-service
+    spec:
+      containers:
+      - name: prescription-service
+        image: amrutam/prescription-service:latest
+        ports:
+        - containerPort: 3004
+        env:
+        - name: DB_HOST
+          value: "postgres-service"
+        resources:
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: prescription-service
+spec:
+  selector:
+    app: prescription-service
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 3004
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: consultation-service
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: consultation-service
+  template:
+    metadata:
+      labels:
+        app: consultation-service
+    spec:
+      containers:
+      - name: consultation-service
+        image: amrutam/consultation-service:latest
+        ports:
+        - containerPort: 3005
+        env:
+        - name: DB_HOST
+          value: "postgres-service"
+        resources:
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: consultation-service
+spec:
+  selector:
+    app: consultation-service
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 3005
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: audit-service
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: audit-service
+  template:
+    metadata:
+      labels:
+        app: audit-service
+    spec:
+      containers:
+      - name: audit-service
+        image: amrutam/audit-service:latest
+        env:
+        - name: RABBITMQ_URL
+          value: "amqp://user:password@rabbitmq-service:5672"
+        - name: DB_HOST
+          value: "postgres-service"
+        resources:
+          limits:
+            memory: "256Mi"
+            cpu: "300m"

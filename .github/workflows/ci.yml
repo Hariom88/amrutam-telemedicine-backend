@@ -1,0 +1,61 @@
+name: Amrutam CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - uses: actions/checkout@v3
+    
+    - name: Use Node.js
+      uses: actions/setup-node@v3
+      with:
+        node-version: '18'
+        
+    - name: Build Identity Service
+      run: |
+        cd services/identity-service
+        npm ci
+        npm run build
+
+    - name: Build Booking Service
+      run: |
+        cd services/booking-service
+        npm ci
+        npm run build
+    
+    - name: Build Doctor Service
+      run: |
+        cd services/doctor-service
+        npm ci
+        npm run build
+
+    - name: Build Prescription Service
+      run: |
+        cd services/prescription-service
+        npm ci
+        npm run build
+
+    - name: Build Consultation Service
+      run: |
+        cd services/consultation-service
+        npm ci
+        npm run build
+
+    - name: Build Audit Service
+      run: |
+        cd services/audit-service
+        npm ci
+        npm run build
+
+    - name: Run Tests
+      run: |
+        echo "Running unit tests integration..."
+        # Add actual test commands here when setup
+
