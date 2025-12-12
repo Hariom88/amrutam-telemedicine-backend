@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Amrutam Telemedicine Backend
 
 This is a production-grade backend for the Amrutam Telemedicine System, built with **Node.js (TypeScript)**, **PostgreSQL**, **Redis**, and **RabbitMQ**.
@@ -83,3 +84,6 @@ See the `/docs` directory for:
 - [Architecture](./docs/architecture.md)
 - [Sequence Diagrams](./docs/sequence-diagram.md)
 - [Threat Model](./docs/threat-model.md)
+=======
+# amrutam-telemedicine-backend
+>>>>>>> fa329f686dd116f1ff6df2ac572739024f4061e7
